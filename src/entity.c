@@ -145,6 +145,7 @@ int entity_interact(Entity *entities, int count, int tx, int ty, Player *p) {
             p->stamina += HEAL_STAMINA_RESTORE;
             if (p->stamina > p->max_stamina) p->stamina = p->max_stamina;
             e->is_alive = 0;
+            p->stats.heal_collected++;
             snprintf(p->last_event, sizeof(p->last_event), "Вы съели ягоды: +%d HP, +%d выносливости", HEAL_HP_RESTORE, HEAL_STAMINA_RESTORE);
             return 2;
         }
@@ -156,6 +157,7 @@ int entity_interact(Entity *entities, int count, int tx, int ty, Player *p) {
             if (e->hp <= 0) {
                 e->is_alive = 0;
                 p->resources_gathered++;
+                p->stats.resources_gathered++;
                 if (add_item_to_inventory(p, e->drop_item_id)) {
                     snprintf(p->last_event, sizeof(p->last_event), "Ресурс уничтожен. Получено: %s", item_name(e->drop_item_id));
                 } else {
@@ -171,11 +173,17 @@ int entity_interact(Entity *entities, int count, int tx, int ty, Player *p) {
             int hero_dmg = damage_calc(p->attack, e->defense);
             int mon_dmg = damage_calc(e->attack, p->defense);
 
+            if (hero_dmg > p->stats.max_damage_dealt)
+                p->stats.max_damage_dealt = hero_dmg;
+            if (mon_dmg > p->stats.max_damage_taken)
+                p->stats.max_damage_taken = mon_dmg;
+
             e->hp -= hero_dmg;
 
             if (e->hp <= 0) {
                 e->is_alive = 0;
                 p->monsters_killed++;
+                p->stats.monsters_killed++;
                 p->gold += MONSTER_GOLD_BASE;
 
                 if (rand() % 100 < TROPHY_CHANCE_PERCENT) {
