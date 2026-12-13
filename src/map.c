@@ -187,6 +187,7 @@ int map_step(Map *m, Player *p, GameTime *t, Direction dir) {
 
     p->x = nx;
     p->y = ny;
+    p->stats.total_steps++;
 
     int stamina_cost = STEP_COST;
     if (p->buff.type == STATUS_STRAIN) stamina_cost *= STRAIN_STAMINA_X2;
@@ -225,6 +226,7 @@ int map_step(Map *m, Player *p, GameTime *t, Direction dir) {
         }
 
         m->floor += 1;
+        if (m->floor > p->stats.max_floor) p->stats.max_floor = m->floor;
         int reward = GOLD_PER_FLOOR * m->floor;
         p->gold += reward;
 
