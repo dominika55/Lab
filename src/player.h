@@ -3,6 +3,7 @@
 
 #define STR_NAME_LEN     33
 #define INVENTORY_SIZE   10
+#define STR_LAST_EVENT   128
 
 #define PLAYER_MAX_HP        100
 #define PLAYER_MAX_STAMINA   50
@@ -33,7 +34,6 @@ typedef enum ItemType {
     ITEM_COUNT         
 } ItemType;
 
-
 typedef enum StatusEffect {
     STATUS_HEALTHY = 0,
     STATUS_STRAIN,
@@ -41,7 +41,6 @@ typedef enum StatusEffect {
     STATUS_VIGOR,
     STATUS_COUNT
 } StatusEffect;
-
 
 typedef struct Buff {
     StatusEffect type;
@@ -53,6 +52,17 @@ typedef struct GameTime {
     int hour;
 } GameTime;
 
+typedef struct Stats {
+    int    total_steps;            
+    int    resources_gathered;     
+    int    heal_collected;        
+    int    monsters_killed;        
+    int    max_floor;              
+    int    max_damage_dealt;       
+    int    max_damage_taken;       
+    double min_floor_time_sec;     
+    double total_play_time_sec;   
+} Stats;
 
 typedef struct Player {
     char     name[STR_NAME_LEN];
@@ -69,6 +79,8 @@ typedef struct Player {
     int      y;
     ItemType inventory[INVENTORY_SIZE];
     Buff     buff;
+    Stats    stats;
+    char     last_event[STR_LAST_EVENT];
 } Player;
 
 
@@ -82,6 +94,7 @@ int       time_wait(GameTime *t, int hours);
 void      time_sleep(GameTime *t, Player *p);
 
 void player_print_card(const Player *p);
+void print_stats(const Stats *s);
 const char *item_name(ItemType t);
 
 void player_print_inventory(const Player *p);
