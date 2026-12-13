@@ -33,18 +33,28 @@ Player *player_create(const char *name) {
 
     buff_init(&p->buff);
 
-    ItemType start[INVENTORY_SIZE] = {
-        ITEM_EMPTY, ITEM_WOOD, ITEM_STONE, ITEM_SEEDS,
-        ITEM_BERRIES, ITEM_WATER, ITEM_SAND, ITEM_STICK,
-        ITEM_COAL, ITEM_BARK
-    };
-    memcpy(p->inventory, start, sizeof(start));
+    for (int i = 0; i < INVENTORY_SIZE; ++i) {
+        p->inventory[i] = ITEM_EMPTY;
+    }
+
+    p->stats.total_steps         = 0;
+    p->stats.resources_gathered  = 0;
+    p->stats.heal_collected      = 0;
+    p->stats.monsters_killed     = 0;
+    p->stats.max_floor           = 0;
+    p->stats.max_damage_dealt    = 0;
+    p->stats.max_damage_taken    = 0;
+    p->stats.min_floor_time_sec  = -1.0;
+    p->stats.total_play_time_sec = 0.0;
+
+    p->last_event[0] = '\0';
 
     return p;
 }
 
 void player_destroy(Player *p) {
     if (p == NULL) return;
+    print_stats(&p->stats);   /* ЛР7: статистика перед free */
     printf("Память структуры по адресу %p освобождена\n", (void *)p);
     free(p);
 }
@@ -111,6 +121,7 @@ void time_sleep(GameTime *t, Player *p) {
         p->hp      = p->max_hp;
         p->stamina = p->max_stamina;
         buff_init(&p->buff); 
+        p->last_event[0] = '\0';
     }
     printf("Вы поспали. День %d, %02d:00.\n", t->day, t->hour);
     if (p != NULL) printf("HP и выносливость полностью восстановлены.\n");
@@ -161,13 +172,30 @@ void player_print_card(const Player *p) {
     }
 }
 
+void print_stats(const Stats *s) {
+    if (s == NULL) return;
+    printf("\n Статистика \n");
+    printf("Шагов: %d\n", s->total_steps);
+    printf("Ресурсов: %d\n", s->resources_gathered);
+    printf("Аптечек: %d\n", s->heal_collected);
+    printf("Монстров: %d\n", s->monsters_killed);
+    printf("Макс. этаж: %d\n", s->max_floor);
+    printf("Макс. урон (нанесён/получен): %d / %d\n", s->max_damage_dealt, s->max_damage_taken);
+
+    if (s->min_floor_time_sec < 0)
+        printf("Рекорд этажа: нет\n");
+    else
+        printf("Рекорд этажа: %.0f сек\n", s->min_floor_time_sec);
+
+    printf("Всего в игре: %.0f сек\n", s->total_play_time_sec);
+}
+
 void player_print_inventory(const Player *p) {
     if (p == NULL) return;
 
     printf("Инвентарь:\n");
     for (int i = 0; i < INVENTORY_SIZE; ++i) {
-        printf("  Слот %d: [%d] (%s)\n",
-               i, p->inventory[i], item_name(p->inventory[i]));
+        printf("  Слот %d: [%d] (%s)\n", i, p->inventory[i], item_name(p->inventory[i]));
     }
 }
 
