@@ -34,6 +34,7 @@ Map *map_create(int width, int height) {
 
     m->entities = NULL;
     m->entity_count = 0;
+    m->floor_start = time(NULL);
 
     return m;
 }
@@ -102,6 +103,7 @@ void map_generate(Map *m, Player *p) {
     m->grid[m->height - 2][m->width - 2] = TILE_EXIT;
 
     map_spawn_entities(m, p);
+    m->floor_start = time(NULL);
 }
 
 void map_print(const Map *m, const Player *p, const GameTime *t) {
@@ -224,6 +226,11 @@ int map_step(Map *m, Player *p, GameTime *t, Direction dir) {
             snprintf(p->last_event, sizeof(p->last_event), "Не хватает сил на переход!");
             return 1;
         }
+
+        double elapsed = difftime(time(NULL), m->floor_start);
+        if (p->stats.min_floor_time_sec < 0 || elapsed < p->stats.min_floor_time_sec)
+            p->stats.min_floor_time_sec = elapsed;
+        p->stats.total_play_time_sec += elapsed;
 
         m->floor += 1;
         if (m->floor > p->stats.max_floor) p->stats.max_floor = m->floor;
