@@ -10,7 +10,6 @@
 #define FORBIDDEN_HOUR      2
 #define FAINT_GOLD_DIVIDER  2
 #define MAX_WAIT_HOURS      12
-#define SAVE_FILE           "save.txt"
 
 typedef enum MenuCode {
     MENU_EXIT                = 0,
@@ -50,9 +49,10 @@ static int read_menu_choice(void) {
 
     char *end;
     long v = strtol(buf, &end, 10);
-    if (end == buf || *end != '\0') return -1; 
+    if (end == buf || *end != '\0') return -1;
     return (int)v;
 }
+
 
 void menu_create_player(Player **player) {
     if (*player != NULL) {
@@ -217,7 +217,11 @@ int main(int argc, char *argv[]) {
     }
 
     if (argc > 1) {
-        load_player(&player, &time, argv[1]);
+        if (argv[1][0] >= '1' && argv[1][0] <= '3' && argv[1][1] == '\0') {
+            load_slot(&player, &time, argv[1][0] - '0');
+        } else {
+            load_player(&player, &time, argv[1]);
+        }
     }
 
     while (1) {
@@ -233,8 +237,8 @@ int main(int argc, char *argv[]) {
         printf("[10] Распаковать карту\n");
         printf("[11] Отправиться в приключение\n");
         printf("[12] Разрушающаяся башня\n");
-        printf("[S] Сохранить персонажа\n");
-        printf("[L] Загрузить персонажа\n");
+        printf("[S] Сохранить персонажа в слот\n");
+        printf("[L] Загрузить персонажа из слота\n");
         printf("[P] Показать статистику\n");
         printf("[0] Выход\n");
 
@@ -327,12 +331,18 @@ int main(int argc, char *argv[]) {
                 if (player == NULL) {
                     printf("Сначала создайте персонажа!\n");
                 } else {
-                    save_player(player, time, SAVE_FILE);
+                    show_slots();
+                    int slot = read_int_safe("Слот (1-3): ", 1, SAVE_SLOTS);
+                    save_slot(player, time, slot);
                 }
                 break;
 
             case MENU_LOAD:
-                load_player(&player, &time, SAVE_FILE);
+                show_slots();
+                {
+                    int slot = read_int_safe("Слот (1-3): ", 1, SAVE_SLOTS);
+                    load_slot(&player, &time, slot);
+                }
                 break;
 
             case MENU_STATS:
