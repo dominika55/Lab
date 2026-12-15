@@ -2,6 +2,7 @@
 #include "map.h"
 #include "utils.h"
 #include "tower.h"
+#include "save.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -9,6 +10,7 @@
 #define FORBIDDEN_HOUR      2
 #define FAINT_GOLD_DIVIDER  2
 #define MAX_WAIT_HOURS      12
+#define SAVE_FILE           "save.txt"
 
 typedef enum MenuCode {
     MENU_EXIT                = 0,
@@ -23,7 +25,10 @@ typedef enum MenuCode {
     MENU_SAVE_DIARY          = 9,
     MENU_UNPACK_MAP          = 10,
     MENU_ADVENTURE           = 11,
-    MENU_TOWER               = 12
+    MENU_TOWER               = 12,
+    MENU_SAVE                = 13,
+    MENU_LOAD                = 14,
+    MENU_STATS               = 15
 } MenuCode;
 
 
@@ -34,6 +39,20 @@ typedef enum TimeMenuCode {
     TIME_SLEEP = 3
 } TimeMenuCode;
 
+
+static int read_menu_choice(void) {
+    char buf[STR_BUF_LEN];
+    read_line_safe(buf, STR_BUF_LEN, "Выбор: ");
+
+    if (buf[0] == 'S' || buf[0] == 's') return MENU_SAVE;
+    if (buf[0] == 'L' || buf[0] == 'l') return MENU_LOAD;
+    if (buf[0] == 'P' || buf[0] == 'p') return MENU_STATS;
+
+    char *end;
+    long v = strtol(buf, &end, 10);
+    if (end == buf || *end != '\0') return -1; 
+    return (int)v;
+}
 
 void menu_create_player(Player **player) {
     if (*player != NULL) {
@@ -155,7 +174,7 @@ void menu_adventure(Player *player, GameTime *time) {
         return;
     }
 
-    map_generate(map);
+    map_generate(map, player);
     player->x = map->width / 2;
     player->y = map->height / 2;
 
@@ -186,7 +205,7 @@ void menu_adventure(Player *player, GameTime *time) {
 }
 
 
-int main(void) {
+int main(int argc, char *argv[]) {
     srand((unsigned)time(NULL));
 
     Player *player = NULL;
@@ -195,6 +214,10 @@ int main(void) {
     if (time == NULL) {
         printf("Ошибка инициализации времени.\n");
         return 1;
+    }
+
+    if (argc > 1) {
+        load_player(&player, &time, argv[1]);
     }
 
     while (1) {
@@ -210,9 +233,12 @@ int main(void) {
         printf("[10] Распаковать карту\n");
         printf("[11] Отправиться в приключение\n");
         printf("[12] Разрушающаяся башня\n");
+        printf("[S] Сохранить персонажа\n");
+        printf("[L] Загрузить персонажа\n");
+        printf("[P] Показать статистику\n");
         printf("[0] Выход\n");
 
-        MenuCode choice = (MenuCode)read_int_safe("Выбор: ", 0, 12);
+        int choice = read_menu_choice();
 
         switch (choice) {
             case MENU_EXIT:
@@ -294,6 +320,26 @@ int main(void) {
                     printf("Сначала создайте персонажа!\n");
                 } else {
                     collapsing_tower();
+                }
+                break;
+
+            case MENU_SAVE:
+                if (player == NULL) {
+                    printf("Сначала создайте персонажа!\n");
+                } else {
+                    save_player(player, time, SAVE_FILE);
+                }
+                break;
+
+            case MENU_LOAD:
+                load_player(&player, &time, SAVE_FILE);
+                break;
+
+            case MENU_STATS:
+                if (player == NULL) {
+                    printf("Сначала создайте персонажа!\n");
+                } else {
+                    print_stats(&player->stats);
                 }
                 break;
 
