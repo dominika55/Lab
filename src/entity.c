@@ -156,8 +156,7 @@ int entity_interact(Entity *entities, int count, int tx, int ty, Player *p) {
 
             if (e->hp <= 0) {
                 e->is_alive = 0;
-                p->resources_gathered++;
-                p->stats.resources_gathered++;
+                p->stats.res_gathered++;
                 if (add_item_to_inventory(p, e->drop_item_id)) {
                     snprintf(p->last_event, sizeof(p->last_event), "Ресурс уничтожен. Получено: %s", item_name(e->drop_item_id));
                 } else {
@@ -181,9 +180,8 @@ int entity_interact(Entity *entities, int count, int tx, int ty, Player *p) {
             e->hp -= hero_dmg;
 
             if (e->hp <= 0) {
-                e->is_alive = 0;
-                p->monsters_killed++;
-                p->stats.monsters_killed++;
+                e->is_alive = 0; 
+                p->stats.monsters_defeated++;
                 p->gold += MONSTER_GOLD_BASE;
 
                 if (rand() % 100 < TROPHY_CHANCE_PERCENT) {
