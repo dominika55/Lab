@@ -145,7 +145,8 @@ static int slot_preview(int slot, char *name, int *day, int *gold, char *time_st
         if (fscanf(f, "%d", &v) != 1) { fclose(f); return 0; }
     }
 
-    if (fscanf(f, "%d", day) != 1) { fclose(f); return 0; }
+    int hour_dummy;
+    if (fscanf(f, "%d %d", day, &hour_dummy) != 2) { fclose(f); return 0; }
 
     int s1, s2, s3, s4, s5, s6, s7;
     double d1, d2;
@@ -155,27 +156,51 @@ static int slot_preview(int slot, char *name, int *day, int *gold, char *time_st
         return 0;
     }
 
-    char line[64];
-    if (fgets(line, sizeof(line), f) == NULL) { fclose(f); return 0; }
-    line[strcspn(line, "\n")] = '\0';
-    strncpy(time_str, line, 31);
-    time_str[31] = '\0';
-
+    if (fscanf(f, " %31[^\n]", time_str) != 1) { fclose(f); return 0; }
+    
     fclose(f);
     return 1;
 }
 
 void show_slots(void) {
-    for (int s = 1; s <= SAVE_SLOTS; ++s) {
-        char name[STR_NAME_LEN] = "";
-        int day = 0, gold = 0;
-        char time_str[32] = "";
+    char names[SAVE_SLOTS][STR_NAME_LEN];
+    int  days[SAVE_SLOTS];
+    int  golds[SAVE_SLOTS];
+    char times[SAVE_SLOTS][32];
+    int  ok[SAVE_SLOTS];
 
-        if (slot_preview(s, name, &day, &gold, time_str)) {
-            printf("[Слот %d]: %s | День %d | Золото: %d | Сохранено: %s\n",
-                   s, name, day, gold, time_str);
+    int max_name = 0;
+    int max_day_w = 0;    
+    int max_gold_w = 0;
+
+    for (int s = 0; s < SAVE_SLOTS; ++s) {
+        names[s][0] = '\0';
+        days[s] = golds[s] = 0;
+        times[s][0] = '\0';
+
+        ok[s] = slot_preview(s + 1, names[s], &days[s], &golds[s], times[s]);
+        if (ok[s]) {
+            int name_len = (int)strlen(names[s]);
+            if (name_len > max_name) max_name = name_len;
+
+            int day_w = snprintf(NULL, 0, "%d", days[s]);
+            if (day_w > max_day_w) max_day_w = day_w;
+
+            int gold_w = snprintf(NULL, 0, "%d", golds[s]);
+            if (gold_w > max_gold_w) max_gold_w = gold_w;
+        }
+    }
+
+    for (int s = 0; s < SAVE_SLOTS; ++s) {
+        if (ok[s]) {
+            printf("[Слот %d]: %-*s | День %*d | Золото: %*d | Сохранено: %s\n",
+                   s + 1,
+                   max_name, names[s],
+                   max_day_w, days[s],
+                   max_gold_w, golds[s],
+                   times[s]);
         } else {
-            printf("[Слот %d]: ПУСТО\n", s);
+            printf("[Слот %d]: ПУСТО\n", s + 1);
         }
     }
 }
