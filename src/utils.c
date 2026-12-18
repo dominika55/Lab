@@ -182,8 +182,8 @@ void save_raid_diary(const Player *p, const GameTime *t, int floor) {
     fprintf(fp, "Фермер: %s\n", p->name);
     fprintf(fp, "День: %d, этаж: %d\n", t->day, floor);
     fprintf(fp, "Золото: %d\n", p->gold);
-    fprintf(fp, "Ресурсов добыто: %d\n", p->resources_gathered);
-    fprintf(fp, "Монстров побеждено: %d\n", p->monsters_killed);
+    fprintf(fp, "Ресурсов добыто: %d\n", p->stats.res_gathered);
+    fprintf(fp, "Монстров побеждено: %d\n", p->stats.monsters_defeated);
 
     fclose(fp);
     printf("Отчёт о походе записан в diary.txt\n");
